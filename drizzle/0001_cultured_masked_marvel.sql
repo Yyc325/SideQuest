@@ -1,0 +1,1 @@
+CREATE INDEX `profiles_cohort_idx` ON `profiles` (`cohort_code`);

@@ -1,583 +1,574 @@
 "use client";
 
-import { ChangeEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useMemo, useState } from "react";
+
+type Category = "place" | "people" | "puzzle";
+type Verification = "location" | "peer-code" | "answer" | "photo";
+
+type Cohort = {
+  code: string;
+  name: string;
+  shortName: string;
+  zone: string;
+};
+
+type Profile = {
+  cohortCode: string;
+  pseudonym: string;
+  origin: string;
+  hobbies: string;
+  stream: "IST" | "SGC" | "PLE";
+  capstone: string;
+  disciplines: string[];
+  interests: string[];
+  interestDetail: string;
+  discoveryMode: "adjacent" | "bridge" | "different";
+  socialOptIn: boolean;
+  foodRestrictions: string;
+  budget: "free" | "10" | "20";
+  leaderboardOptIn: boolean;
+};
 
 type Quest = {
-  id: number;
+  id: string;
   title: string;
   kicker: string;
-  categories: string[];
+  category: Category;
   duration: string;
   location: string;
   description: string;
-  reason: string;
+  why: string;
   walk: string;
   proof: string;
+  verification: Verification;
+  xp: number;
+  rp: number;
   color: string;
   icon: string;
+  orientation?: boolean;
+  paid?: boolean;
+  interests: string[];
   checklist: string[];
+  photoLabel: string;
 };
+
+const INVITE_CODES: Record<string, Cohort> = {
+  "YYGS-DEMO": { code: "YYGS-DEMO", name: "YYGS 2026 · Demo Session", shortName: "DEMO 2026", zone: "Prototype boundary + sample catalog" },
+  "IST-2026": { code: "IST-2026", name: "Innovations in Science & Technology · Session I", shortName: "IST · SESSION I", zone: "Session I boundary + schedule" },
+  "PLE-2026": { code: "PLE-2026", name: "Politics, Law & Economics · Session II", shortName: "PLE · SESSION II", zone: "Session II boundary + schedule" },
+};
+
+const INTERESTS = ["Philosophy", "Coding", "Mathematics", "Climate", "Policy", "Art", "Physics", "History", "Biology", "Entrepreneurship", "Literature", "Music"];
+const DISCIPLINES = ["Computer Science", "Physics", "Engineering", "Economics", "Law", "Public Health", "Politics", "Arts"];
 
 const QUESTS: Quest[] = [
   {
-    id: 1,
-    title: "Hidden Geometry",
-    kicker: "ARCHITECTURE QUEST",
-    categories: ["EXPLORE", "CREATE"],
-    duration: "45 MIN",
-    location: "Yale Schwarzman Center",
-    description:
-      "Explore the approved public Commons + Rotunda. Find three repeated shapes, then sketch how they form a pattern.",
-    reason: "You like architecture, want a quiet quest, and have 62 minutes free.",
-    walk: "8 min walk",
-    proof: "Photo of sketch or reflection",
+    id: "campus-compass",
+    title: "Campus Compass",
+    kicker: "DAY 2–4 ORIENTATION",
+    category: "place",
+    duration: "25 MIN",
+    location: "Old Campus → Beinecke Plaza",
+    description: "Follow one approved walking route to Beinecke Plaza. Find the nearest staffed information point and note one landmark that would help a new scholar navigate back.",
+    why: "A simple first-days quest that builds confidence without sending you outside the approved campus zone.",
+    walk: "7 min each way",
+    proof: "One-time location check or venue code",
+    verification: "location",
+    xp: 10,
+    rp: 1,
     color: "#6f42c1",
-    icon: "▦",
-    checklist: [
-      "Stay in the public Commons + Rotunda",
-      "Find three repeating shapes",
-      "Make a quick sketch of the pattern",
-    ],
+    icon: "⌖",
+    orientation: true,
+    interests: ["History", "Architecture"],
+    checklist: ["Use only the approved pedestrian route", "Find the staffed information point", "Note one useful return landmark"],
+    photoLabel: "OLD CAMPUS / PLAZA PHOTO SLOT",
   },
   {
-    id: 2,
-    title: "One-Square Sound Map",
-    kicker: "OBSERVATION QUEST",
-    categories: ["REFLECT", "CREATE"],
+    id: "dining-north-star",
+    title: "Dining Hall North Star",
+    kicker: "DAY 2–4 ORIENTATION",
+    category: "puzzle",
+    duration: "20 MIN",
+    location: "Your assigned dining hall",
+    description: "Find the ice-cream area, then solve a practical orientation clue: which approved exit is closest to a water-refill point? No purchase required.",
+    why: "An easy geography puzzle designed for the first three days of the session.",
+    walk: "Inside meal block",
+    proof: "Short answer + rotating code",
+    verification: "answer",
+    xp: 10,
+    rp: 1,
+    color: "#b05a2a",
+    icon: "?",
+    orientation: true,
+    interests: ["Geography", "Puzzle"],
+    checklist: ["Complete only during an approved meal/free block", "Find the refill point without entering staff areas", "Submit the exit clue privately"],
+    photoLabel: "DINING HALL PHOTO SLOT",
+  },
+  {
+    id: "one-thread-new-lens",
+    title: "One Thread, New Lens",
+    kicker: "INTEREST BRIDGE",
+    category: "people",
     duration: "30 MIN",
-    location: "Approved Old Campus courtyard",
-    description:
-      "Choose one comfortable spot and draw a tiny map of five sounds you notice. No audio recording needed.",
-    reason: "You chose creative, sensory-friendly activities and a low-energy pace.",
-    walk: "5 min walk",
-    proof: "Photo of map or short note",
-    color: "#1d7f6e",
-    icon: "♪",
-    checklist: [
-      "Pick an approved public seating area",
-      "Listen for five distinct sounds",
-      "Place each sound on a hand-drawn map",
-    ],
+    location: "Staffed Commons table · 4:00 PM",
+    description: "Meet an opt-in trio with one shared interest and different academic lenses. Trade one idea you changed your mind about and one question you still carry.",
+    why: "A shared anchor makes conversation easy; a contrasting stream gently reduces confirmation bias.",
+    walk: "6 min walk",
+    proof: "Mutual group code + private takeaway",
+    verification: "peer-code",
+    xp: 20,
+    rp: 1,
+    color: "#177764",
+    icon: "♟",
+    orientation: true,
+    interests: ["Philosophy", "Policy", "Science"],
+    checklist: ["Meet only at the assigned public staffed table", "Confirm everyone wants to participate", "Use the prompts for 20–30 minutes"],
+    photoLabel: "COMMONS MEETING PHOTO SLOT",
   },
   {
-    id: 3,
-    title: "Architecture NPC",
-    kicker: "DISCOVERY QUEST",
-    categories: ["DISCOVER", "CREATE"],
-    duration: "40 MIN",
-    location: "Cross Campus approved path",
-    description:
-      "Find a public building detail that looks like a face or creature. Give it a name and a two-line backstory.",
-    reason: "This is a new category for you and fits your outdoor preference.",
-    walk: "7 min walk",
-    proof: "Live scene photo or description",
-    color: "#ba5d21",
-    icon: "♜",
-    checklist: [
-      "Remain on the approved walking path",
-      "Find one face-like architectural detail",
-      "Write its name and two-line backstory",
-    ],
-  },
-  {
-    id: 4,
-    title: "Five-Minute Museum",
-    kicker: "CURATOR QUEST",
-    categories: ["CREATE", "REFLECT"],
+    id: "beinecke-detective",
+    title: "Beinecke Detail Detective",
+    kicker: "YALE PUZZLE",
+    category: "puzzle",
     duration: "35 MIN",
-    location: "Approved residential common room",
-    description:
-      "Choose five safe objects already on display and write a one-line museum label for each—without moving anything.",
-    reason: "Rain mode is on, and you asked for an indoor creative option.",
-    walk: "3 min walk",
-    proof: "Five private text labels",
-    color: "#b13f62",
+    location: "Beinecke public exhibition area",
+    description: "Use a staff-reviewed clue card to identify one architectural detail and one collection fact. Stay only in public areas during confirmed open hours.",
+    why: "You enjoy history and puzzles, and this category has less progress than your others.",
+    walk: "8 min walk",
+    proof: "Accepted answer or checkpoint code",
+    verification: "answer",
+    xp: 20,
+    rp: 1,
+    color: "#a24e6d",
+    icon: "▦",
+    interests: ["History", "Architecture", "Literature"],
+    checklist: ["Confirm the venue is open in the app", "Remain in the public exhibition area", "Answer the two staff-approved clues"],
+    photoLabel: "BEINECKE CAMPUS PHOTO SLOT",
+  },
+  {
+    id: "bookstore-trail",
+    title: "Bookstore Curiosity Trail",
+    kicker: "VISIT A PLACE",
+    category: "place",
+    duration: "30 MIN",
+    location: "Yale Bookstore · approved hours",
+    description: "Visit the bookstore without buying anything. Find a book outside your usual subject and save one question its title makes you ask.",
+    why: "A low-cost way to encounter a subject just beyond your normal intellectual neighborhood.",
+    walk: "10 min each way",
+    proof: "One-time location check + title note",
+    verification: "location",
+    xp: 10,
+    rp: 1,
+    color: "#6f42c1",
+    icon: "▤",
+    interests: ["Literature", "Philosophy", "Science"],
+    checklist: ["Confirm the destination is within today’s active boundary", "No purchase is required", "Choose a title without photographing people"],
+    photoLabel: "YALE BOOKSTORE PHOTO SLOT",
+  },
+  {
+    id: "capstone-cross-pollination",
+    title: "Capstone Cross-Pollination",
+    kicker: "STRETCH CONVERSATION",
+    category: "people",
+    duration: "30 MIN",
+    location: "Approved dining table · 6:00 PM",
+    description: "Meet two opt-in scholars from different streams. Share one capstone challenge and borrow one method from somebody else’s discipline.",
+    why: "Your matching preference asks for one common thread and one genuinely different way of thinking.",
+    walk: "During approved dinner block",
+    proof: "Mutual group code + method takeaway",
+    verification: "peer-code",
+    xp: 30,
+    rp: 1,
+    color: "#177764",
     icon: "✦",
-    checklist: [
-      "Use only the approved public common area",
-      "Choose five objects without touching them",
-      "Write one imaginative label per object",
-    ],
+    interests: ["Capstone", "Interdisciplinary", "Leadership"],
+    checklist: ["Accept the trio match before identities are revealed", "Meet only in the assigned public dining area", "Leave or report at any time without penalty"],
+    photoLabel: "DINING CONNECTION PHOTO SLOT",
+  },
+  {
+    id: "yale-geoguessr",
+    title: "Yale GeoGuessr",
+    kicker: "GEOGRAPHY PUZZLE",
+    category: "puzzle",
+    duration: "30 MIN",
+    location: "Inside the approved campus map",
+    description: "Study three preapproved campus-detail images and place them on the pixel map. Visit one answer location only if it is open and public.",
+    why: "This turns campus geography into a puzzle while avoiding room numbers, dorm details, and restricted spaces.",
+    walk: "Up to 12 min",
+    proof: "Three guesses + one scene photo",
+    verification: "photo",
+    xp: 20,
+    rp: 1,
+    color: "#b05a2a",
+    icon: "◎",
+    interests: ["Geography", "Architecture", "Photography"],
+    checklist: ["Use only preapproved images", "Do not identify dorm rooms or private spaces", "Photograph architecture without people"],
+    photoLabel: "GEOGUESSR IMAGE SET SLOT",
+  },
+  {
+    id: "taste-walk",
+    title: "Taste of New Haven Walk",
+    kicker: "OPT-IN FOOD QUEST",
+    category: "place",
+    duration: "40 MIN",
+    location: "One staff-approved in-boundary venue",
+    description: "Walk with an opt-in group to a budget- and diet-compatible venue. A purchase is never required; a free menu observation earns the same reward.",
+    why: "Food preferences act only as hard exclusions, never as public profile information.",
+    walk: "10 min each way",
+    proof: "Location or venue code",
+    verification: "location",
+    xp: 20,
+    rp: 1,
+    color: "#6f42c1",
+    icon: "♨",
+    paid: true,
+    interests: ["Food", "Culture", "Conversation"],
+    checklist: ["Use only the venue selected by staff filters", "Check ingredients directly with the venue", "Choose the free alternative if you do not want to spend"],
+    photoLabel: "APPROVED VENUE PHOTO SLOT",
   },
 ];
 
-type ProofMethod = "camera" | "reflection" | "code";
+const CATEGORY_META: Record<Category, { label: string; icon: string }> = {
+  place: { label: "VISIT A PLACE", icon: "⌖" },
+  people: { label: "MEET PEOPLE", icon: "♟" },
+  puzzle: { label: "SOLVE A PUZZLE", icon: "?" },
+};
+
+function dailyOffers(day: number, profile: Profile): Quest[] {
+  if (day <= 4) {
+    return profile.socialOptIn
+      ? [QUESTS.find((quest) => quest.id === "campus-compass")!, QUESTS.find((quest) => quest.id === "one-thread-new-lens")!]
+      : [QUESTS.find((quest) => quest.id === "campus-compass")!, QUESTS.find((quest) => quest.id === "dining-north-star")!];
+  }
+  if (day % 3 === 0 && profile.socialOptIn) {
+    return [QUESTS.find((quest) => quest.id === "capstone-cross-pollination")!, QUESTS.find((quest) => quest.id === "beinecke-detective")!];
+  }
+  const placeQuest = profile.budget === "free" ? QUESTS.find((quest) => quest.id === "bookstore-trail")! : QUESTS.find((quest) => quest.id === "taste-walk")!;
+  return [placeQuest, QUESTS.find((quest) => quest.id === "yale-geoguessr")!];
+}
 
 export default function Home() {
-  const [questIndex, setQuestIndex] = useState(0);
-  const [phase, setPhase] = useState<"reveal" | "active" | "complete">("reveal");
-  const [rerolls, setRerolls] = useState(2);
-  const [xp, setXp] = useState(460);
+  const [cohort, setCohort] = useState<Cohort | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
+  const [day, setDay] = useState(3);
+  const [phase, setPhase] = useState<"offers" | "active" | "complete">("offers");
+  const [selectedQuest, setSelectedQuest] = useState<Quest | null>(null);
   const [checked, setChecked] = useState<number[]>([]);
+  const [xp, setXp] = useState(30);
+  const [rp, setRp] = useState(2);
+  const [completed, setCompleted] = useState(2);
+  const [categoryXp, setCategoryXp] = useState<Record<Category, number>>({ place: 20, people: 10, puzzle: 0 });
+  const [lastBonus, setLastBonus] = useState(0);
   const [showProof, setShowProof] = useState(false);
   const [showSafety, setShowSafety] = useState(false);
   const [showLogic, setShowLogic] = useState(false);
-  const [proofMethod, setProofMethod] = useState<ProofMethod>("camera");
-  const [proofReady, setProofReady] = useState(false);
+  const [showMatch, setShowMatch] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [proofCode, setProofCode] = useState("");
   const [reflection, setReflection] = useState("");
-  const [code, setCode] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [photoReady, setPhotoReady] = useState(false);
+  const [locationState, setLocationState] = useState<"idle" | "checking" | "verified" | "denied">("idle");
   const [reviewing, setReviewing] = useState(false);
-  const [completedCount, setCompletedCount] = useState(3);
 
-  const quest = QUESTS[questIndex];
-  const levelProgress = useMemo(() => ((xp - 300) / 400) * 100, [xp]);
-  const allChecked = checked.length === quest.checklist.length;
+  const offers = useMemo(() => profile ? dailyOffers(day, profile) : [], [day, profile]);
+  const allChecked = Boolean(selectedQuest && checked.length === selectedQuest.checklist.length);
 
-  function rerollQuest() {
-    setQuestIndex((current) => (current + 1) % QUESTS.length);
-    setRerolls((current) => Math.max(0, current - 1));
-    setChecked([]);
+  async function enterCohort(nextCohort: Cohort) {
+    setCohort(nextCohort);
+    setLoadingProfile(true);
+    try {
+      const response = await fetch(`/api/profile?cohort=${encodeURIComponent(nextCohort.code)}`);
+      if (response.ok) {
+        const payload = await response.json() as { profile?: Profile | null };
+        if (payload.profile) {
+          setProfile(payload.profile);
+          setProfileSaved(true);
+        }
+      }
+    } catch {
+      // The prototype remains usable when local persistence is unavailable.
+    } finally {
+      setLoadingProfile(false);
+    }
   }
 
-  function startQuest() {
+  async function saveProfile(nextProfile: Profile) {
+    setProfile(nextProfile);
+    try {
+      const response = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nextProfile) });
+      setProfileSaved(response.ok);
+    } catch {
+      setProfileSaved(false);
+    }
+  }
+
+  function chooseQuest(quest: Quest) {
+    setSelectedQuest(quest);
     setPhase("active");
     setChecked([]);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function toggleCheck(index: number) {
-    setChecked((current) =>
-      current.includes(index)
-        ? current.filter((item) => item !== index)
-        : [...current, index],
+    setChecked((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index]);
+  }
+
+  function verifyLocation() {
+    setLocationState("checking");
+    if (!("geolocation" in navigator)) {
+      setLocationState("denied");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      () => setLocationState("verified"),
+      () => setLocationState("denied"),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 },
     );
   }
 
-  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
-    setProofReady(Boolean(event.target.files?.length));
+  function proofIsReady() {
+    if (!selectedQuest) return false;
+    if (selectedQuest.verification === "location") return locationState === "verified" || proofCode.trim().length >= 4 || photoReady;
+    if (selectedQuest.verification === "peer-code") return proofCode.trim().length >= 4 && reflection.trim().length >= 12;
+    if (selectedQuest.verification === "answer") return answer.trim().length >= 3;
+    return photoReady;
   }
 
-  function canSubmitProof() {
-    if (proofMethod === "camera") return proofReady;
-    if (proofMethod === "reflection") return reflection.trim().length >= 12;
-    return code.trim().length >= 4;
-  }
-
-  function submitProof() {
-    if (!canSubmitProof()) return;
+  function completeQuest() {
+    if (!selectedQuest || !proofIsReady()) return;
     setReviewing(true);
     window.setTimeout(() => {
+      const previousCategoryXp = categoryXp[selectedQuest.category];
+      const nextCategoryXp = previousCategoryXp + selectedQuest.xp;
+      const categoryBonus = previousCategoryXp < 80 && nextCategoryXp >= 80 ? 3 : 0;
+      setCategoryXp((current) => ({ ...current, [selectedQuest.category]: nextCategoryXp }));
+      setXp((current) => current + selectedQuest.xp);
+      setRp((current) => current + selectedQuest.rp + categoryBonus);
+      setCompleted((current) => current + 1);
+      setLastBonus(categoryBonus);
       setReviewing(false);
       setShowProof(false);
       setPhase("complete");
-      setXp((current) => current + 125);
-      setCompletedCount((current) => current + 1);
-    }, 1200);
+    }, 900);
   }
 
-  function resetBoard() {
-    setPhase("reveal");
-    setQuestIndex((current) => (current + 1) % QUESTS.length);
+  function previewNextDay() {
+    setDay((current) => Math.min(12, current + 1));
+    setPhase("offers");
+    setSelectedQuest(null);
     setChecked([]);
-    setProofReady(false);
+    setProofCode("");
     setReflection("");
-    setCode("");
+    setAnswer("");
+    setPhotoReady(false);
+    setLocationState("idle");
+    setLastBonus(0);
   }
+
+  if (!cohort) return <InviteGate onJoin={enterCohort} />;
+  if (loadingProfile) return <LoadingWorld cohort={cohort} />;
+  if (!profile) return <ProfileSetup cohort={cohort} onSave={saveProfile} />;
 
   return (
     <main className="site-shell">
       <header className="topbar">
-        <a className="brand" href="#top" aria-label="SideQuest home">
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>SIDEQUEST</span>
-          <em>YYGS</em>
-        </a>
+        <a className="brand" href="#top" aria-label="SideQuest home"><BrandMark /><span>SIDEQUEST</span><em>YYGS</em></a>
         <nav aria-label="Main navigation">
+          <button onClick={() => setShowMatch(true)}>INTEREST BRIDGE</button>
+          <button onClick={() => setShowLeaderboard(true)}>RANKINGS</button>
           <button onClick={() => setShowLogic(true)}>HOW IT WORKS</button>
           <button onClick={() => setShowSafety(true)}>SAFETY</button>
         </nav>
-        <div className="player-summary">
-          <div className="mini-xp">
-            <span>LV. 2 · PATHFINDER</span>
-            <div><i style={{ width: `${Math.min(levelProgress, 100)}%` }} /></div>
-          </div>
-          <div className="avatar" aria-label="Pixel avatar of Nova">
-            <span>✦</span>
-          </div>
-        </div>
+        <div className="score-cluster"><span><b>{rp}</b> RP</span><span><b>{xp}</b> XP</span><div className="avatar">✦</div></div>
       </header>
 
       <div className="prototype-banner" id="top">
-        <span>● PROTOTYPE MODE</span>
-        <p>Unofficial student concept — real quests require YYGS staff approval.</p>
-        <button onClick={() => setShowSafety(true)}>VIEW GUARDRAILS →</button>
+        <span>● {cohort.shortName}</span>
+        <p>DAY {day} OF 12 · {profile.pseudonym} · {profile.stream} · {profileSaved ? "PROFILE SAVED" : "LOCAL DEMO PROFILE"}</p>
+        <button onClick={() => setShowSafety(true)}>APPROVED ZONES ONLY →</button>
       </div>
 
-      {phase === "complete" ? (
-        <CompletionScreen
-          quest={quest}
-          xp={xp}
-          completedCount={completedCount}
-          onContinue={resetBoard}
-        />
+      {phase === "complete" && selectedQuest ? (
+        <CompletionScreen quest={selectedQuest} xp={xp} rp={rp} completed={completed} categoryBonus={lastBonus} day={day} onContinue={previewNextDay} />
       ) : (
-        <section className="dashboard" aria-live="polite">
+        <section className="dashboard">
           <div className="quest-column">
-            <div className="time-window">
-              <div>
-                <span className="status-pip" />
-                <div>
-                  <b>FREE TIME ACTIVE</b>
-                  <small>Questing closes at 4:45 PM</small>
-                </div>
-              </div>
-              <div className="event-clock">
-                <small>NEXT REQUIRED EVENT</small>
-                <b>5:00 PM · Dinner</b>
-              </div>
-              <div className="time-left">
-                <small>RETURN BUFFER INCLUDED</small>
-                <b>01:12:38</b>
-              </div>
-            </div>
-
-            {phase === "reveal" ? (
-              <QuestReveal
-                quest={quest}
-                rerolls={rerolls}
-                onReroll={rerollQuest}
-                onStart={startQuest}
-                onSafety={() => setShowSafety(true)}
-              />
-            ) : (
-              <ActiveQuest
-                quest={quest}
-                checked={checked}
-                onToggle={toggleCheck}
-                onVerify={() => setShowProof(true)}
-                onAbort={() => setPhase("reveal")}
-                allChecked={allChecked}
-                onSafety={() => setShowSafety(true)}
-              />
-            )}
-
-            <section className="today-strip" aria-label="Today's progress">
-              <div>
-                <span className="section-eyebrow">TODAY&apos;S ADVENTURE LOG</span>
-                <h2>{completedCount} quests complete</h2>
-              </div>
-              <div className="stamp-row" aria-label="Completed categories">
-                <span className="stamp explore">▥<small>EXPLORE</small></span>
-                <span className="stamp connect">♟<small>CONNECT</small></span>
-                <span className="stamp create">✎<small>CREATE</small></span>
-                <span className="stamp locked">?<small>DISCOVER</small></span>
-              </div>
-              <div className="day-xp">
-                <b>{xp} XP</b>
-                <small>300 XP TO LV. 3</small>
-              </div>
-            </section>
+            <FreeTimeStatus day={day} />
+            {phase === "offers" ? (
+              <DailyChoice day={day} offers={offers} profile={profile} onChoose={chooseQuest} onSafety={() => setShowSafety(true)} />
+            ) : selectedQuest ? (
+              <ActiveQuest quest={selectedQuest} checked={checked} onToggle={toggleCheck} onVerify={() => setShowProof(true)} onAbort={() => { setPhase("offers"); setSelectedQuest(null); }} allChecked={allChecked} onSafety={() => setShowSafety(true)} />
+            ) : null}
+            <ProgressPanel categoryXp={categoryXp} xp={xp} rp={rp} completed={completed} />
           </div>
-
-          <CampusMap quest={quest} phase={phase} />
+          <CampusPanel quest={selectedQuest ?? offers[0]} profile={profile} day={day} />
         </section>
       )}
 
-      <footer>
-        <p><b>RANDOMNESS CREATES DISCOVERY.</b> GUARDRAILS CREATE TRUST.</p>
-        <span>Private by default · No facial recognition · No live location sharing</span>
-      </footer>
+      <footer><p><b>ONE DAILY CHOICE.</b> THREE WAYS TO EXPLORE.</p><span>No speed rewards · No live peer locations · No facial recognition</span></footer>
 
-      {showProof && (
-        <ProofModal
-          quest={quest}
-          method={proofMethod}
-          setMethod={setProofMethod}
-          onPhoto={handlePhoto}
-          reflection={reflection}
-          setReflection={setReflection}
-          code={code}
-          setCode={setCode}
-          canSubmit={canSubmitProof()}
-          reviewing={reviewing}
-          onSubmit={submitProof}
-          onClose={() => setShowProof(false)}
-        />
+      {showProof && selectedQuest && (
+        <ProofModal quest={selectedQuest} locationState={locationState} onLocation={verifyLocation} code={proofCode} setCode={setProofCode} reflection={reflection} setReflection={setReflection} answer={answer} setAnswer={setAnswer} onPhoto={(event) => setPhotoReady(Boolean(event.target.files?.length))} photoReady={photoReady} canSubmit={proofIsReady()} reviewing={reviewing} onSubmit={completeQuest} onClose={() => setShowProof(false)} />
       )}
       {showSafety && <SafetyModal onClose={() => setShowSafety(false)} />}
       {showLogic && <LogicModal onClose={() => setShowLogic(false)} />}
+      {showMatch && <MatchModal profile={profile} onClose={() => setShowMatch(false)} />}
+      {showLeaderboard && <LeaderboardModal profile={profile} xp={xp} rp={rp} completed={completed} onClose={() => setShowLeaderboard(false)} />}
     </main>
   );
 }
 
-function QuestReveal({
-  quest,
-  rerolls,
-  onReroll,
-  onStart,
-  onSafety,
-}: {
-  quest: Quest;
-  rerolls: number;
-  onReroll: () => void;
-  onStart: () => void;
-  onSafety: () => void;
-}) {
-  return (
-    <article className="quest-card" style={{ "--quest-color": quest.color } as React.CSSProperties}>
-      <div className="quest-ribbon">NEW QUEST DISCOVERED!</div>
-      <div className="quest-inner">
-        <div className="quest-copy">
-          <span className="section-eyebrow">{quest.kicker}</span>
-          <div className="tag-row">
-            {quest.categories.map((category) => <span key={category}>{category}</span>)}
-            <span className="duration-tag">◷ {quest.duration}</span>
-          </div>
-          <h1>{quest.title}</h1>
-          <p className="quest-location">⌖ {quest.location}</p>
-          <p className="quest-description">{quest.description}</p>
-          <div className="why-box">
-            <span aria-hidden="true">✦</span>
-            <p><b>WHY THIS QUEST?</b>{quest.reason}</p>
-          </div>
-          <div className="quest-meta">
-            <span><b>WALK</b>{quest.walk}</span>
-            <span><b>COST</b>$0</span>
-            <span><b>PROOF</b>{quest.proof}</span>
-          </div>
-          <div className="action-row">
-            <button className="primary-button" onClick={onStart}>ACCEPT QUEST <span>→</span></button>
-            <button className="reroll-button" onClick={onReroll} disabled={rerolls === 0}>
-              ↻ REROLL <small>{rerolls} FREE LEFT</small>
-            </button>
-          </div>
-          <button className="safety-skip" onClick={onSafety}>Not safe or accessible for you? Skip with no penalty.</button>
-        </div>
-        <div className="quest-art" aria-label={`Pixel art symbol for ${quest.title}`}>
-          <div className="pixel-sun" />
-          <div className="art-icon">{quest.icon}</div>
-          <div className="pixel-building">
-            <i /><i /><i /><i /><i /><i />
-          </div>
-          <div className="pixel-ground" />
-          <span className="spark s1">✦</span>
-          <span className="spark s2">✦</span>
-        </div>
-      </div>
-      <div className="card-corner tl" /><div className="card-corner tr" />
-      <div className="card-corner bl" /><div className="card-corner br" />
-    </article>
-  );
+function BrandMark() {
+  return <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>;
 }
 
-function ActiveQuest({
-  quest,
-  checked,
-  onToggle,
-  onVerify,
-  onAbort,
-  allChecked,
-  onSafety,
-}: {
-  quest: Quest;
-  checked: number[];
-  onToggle: (index: number) => void;
-  onVerify: () => void;
-  onAbort: () => void;
-  allChecked: boolean;
-  onSafety: () => void;
-}) {
+function InviteGate({ onJoin }: { onJoin: (cohort: Cohort) => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const match = INVITE_CODES[code.trim().toUpperCase()];
+    if (!match) return setError("That code is not active. Check it or ask your session organizer.");
+    onJoin(match);
+  }
   return (
-    <article className="quest-card active-card" style={{ "--quest-color": quest.color } as React.CSSProperties}>
-      <div className="quest-ribbon active">QUEST IN PROGRESS</div>
-      <div className="active-header">
-        <div>
-          <span className="section-eyebrow">{quest.kicker}</span>
-          <h1>{quest.title}</h1>
-          <p className="quest-location">⌖ {quest.location}</p>
-        </div>
-        <div className="quest-timer"><small>RETURN BY 4:45 PM</small><b>00:37:18</b></div>
-      </div>
-      <div className="active-grid">
-        <div className="checklist-panel">
-          <span className="section-eyebrow">QUEST CHECKLIST</span>
-          {quest.checklist.map((item, index) => (
-            <button
-              key={item}
-              className={checked.includes(index) ? "check-item done" : "check-item"}
-              onClick={() => onToggle(index)}
-            >
-              <i>{checked.includes(index) ? "✓" : index + 1}</i>
-              <span>{item}</span>
-            </button>
-          ))}
-          <div className="boundary-note">
-            <b>BOUNDARY CHECK: CLEAR</b>
-            Exact location is checked once, used briefly, and never shared with peers.
-          </div>
-        </div>
-        <div className="active-actions">
-          <div className="pixel-compass">✦<i>N</i></div>
-          <p><b>{quest.walk}</b><br />Use only approved walking paths.</p>
-          <button className="primary-button" onClick={onVerify} disabled={!allChecked}>
-            {allChecked ? "VERIFY COMPLETION →" : "FINISH CHECKLIST"}
-          </button>
-          <button className="help-button" onClick={onSafety}>! HELP & SAFETY</button>
-          <button className="abort-button" onClick={onAbort}>ABORT QUEST — NO PENALTY</button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function CampusMap({ quest, phase }: { quest: Quest; phase: "reveal" | "active" }) {
-  return (
-    <aside className="map-panel" aria-label="Stylized map of approved YYGS quest zones">
-      <div className="map-heading">
-        <div><span className="section-eyebrow">APPROVED QUEST MAP</span><h2>Campus world</h2></div>
-        <span className="map-status">● SAFE ZONES ONLY</span>
-      </div>
-      <div className="pixel-map">
-        <div className="road road-one" /><div className="road road-two" /><div className="road road-three" />
-        <div className="map-building b1"><i /> <span>COMMONS</span></div>
-        <div className="map-building b2 locked-building"><i /> <span>LOCKED</span></div>
-        <div className="map-building b3"><i /> <span>OLD CAMPUS</span></div>
-        <div className="map-building b4"><i /> <span>DINING</span></div>
-        <div className="tree t1">♣</div><div className="tree t2">♣</div><div className="tree t3">♣</div><div className="tree t4">♣</div>
-        <div className="quest-pin"><b>!</b><span>{phase === "active" ? "QUEST ACTIVE" : quest.duration}</span></div>
-        <div className="player-sprite"><i /><b>YOU</b></div>
-        <div className="map-boundary"><span>APPROVED BOUNDARY</span></div>
-        <div className="map-legend"><span><i className="open" /> OPEN</span><span><i className="closed" /> OFF-LIMITS</span></div>
-      </div>
-      <div className="map-note">
-        <span>⌖</span>
-        <p><b>No student dots. Ever.</b> This map shows approved places, not people or live routes.</p>
-      </div>
-    </aside>
-  );
-}
-
-function ProofModal({
-  quest, method, setMethod, onPhoto, reflection, setReflection, code, setCode,
-  canSubmit, reviewing, onSubmit, onClose,
-}: {
-  quest: Quest;
-  method: ProofMethod;
-  setMethod: (method: ProofMethod) => void;
-  onPhoto: (event: ChangeEvent<HTMLInputElement>) => void;
-  reflection: string;
-  setReflection: (value: string) => void;
-  code: string;
-  setCode: (value: string) => void;
-  canSubmit: boolean;
-  reviewing: boolean;
-  onSubmit: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <div className="modal-backdrop" role="presentation">
-      <section className="modal proof-modal" role="dialog" aria-modal="true" aria-labelledby="proof-title">
-        <button className="modal-close" onClick={onClose} aria-label="Close verification">×</button>
-        <span className="section-eyebrow">PRIVATE QUEST PROOF</span>
-        <h2 id="proof-title">Verify “{quest.title}”</h2>
-        <p className="modal-lede">Choose the proof method that works for you. A selfie is never required to identify you.</p>
-        <div className="proof-tabs" role="tablist" aria-label="Proof method">
-          <button className={method === "camera" ? "selected" : ""} onClick={() => setMethod("camera")}>▣ LIVE PHOTO</button>
-          <button className={method === "reflection" ? "selected" : ""} onClick={() => setMethod("reflection")}>✎ REFLECTION</button>
-          <button className={method === "code" ? "selected" : ""} onClick={() => setMethod("code")}># CHECKPOINT</button>
-        </div>
-        <div className="proof-input">
-          {method === "camera" && (
-            <label className="camera-box">
-              <input type="file" accept="image/*" capture="user" onChange={onPhoto} />
-              <span className="camera-icon">▣</span>
-              <b>OPEN PRIVATE CAMERA</b>
-              <small>Fresh capture only · bystanders should stay out of frame</small>
-            </label>
-          )}
-          {method === "reflection" && (
-            <label className="text-proof">What pattern or detail did you notice?
-              <textarea value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="A short private note is enough…" maxLength={280} />
-              <small>{reflection.length}/280 · Do not include anyone else&apos;s name.</small>
-            </label>
-          )}
-          {method === "code" && (
-            <label className="text-proof">Enter the rotating checkpoint code
-              <input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="E.G. STAR-7" maxLength={12} />
-              <small>Use a posted or staff-provided code. No photo is stored.</small>
-            </label>
-          )}
-        </div>
-        <div className="privacy-callout"><b>PRIVACY PROMISE</b> No facial recognition. Exact GPS is used transiently. Demo captures stay on this device; a real pilot would strip EXIF and delete proof after review.</div>
-        <button className="primary-button proof-submit" disabled={!canSubmit || reviewing} onClick={onSubmit}>
-          {reviewing ? "CHECKING TIME + ZONE…" : "SUBMIT PRIVATE PROOF →"}
-        </button>
+    <main className="invite-shell">
+      <header className="invite-header"><div className="brand"><BrandMark /><span>SIDEQUEST</span><em>YYGS</em></div><span>INVITE-ONLY CAMPUS ADVENTURES</span></header>
+      <section className="invite-stage">
+        <div className="invite-copy"><span className="eyebrow">NO NETID PASSWORD. JUST YOUR SESSION CODE.</span><h1>Your adventure<br />starts here.</h1><p>Each YYGS session has its own approved boundary, schedule, quest catalog, and participant pool. The code opens the right world without asking this add-on to handle Yale credentials.</p><div className="three-steps"><span><b>01</b>ENTER A CODE</span><span><b>02</b>BUILD AN INTEREST MAP</span><span><b>03</b>CHOOSE ONE DAILY QUEST</span></div></div>
+        <div className="invite-console"><PixelScene /><form onSubmit={submit}><span className="eyebrow">SESSION INVITE</span><label htmlFor="invite-code">INVITE CODE</label><div className="invite-entry"><input id="invite-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }} placeholder="YYGS-DEMO" autoComplete="off" spellCheck={false} /><button type="submit" disabled={!code.trim()}>ENTER WORLD →</button></div>{error ? <p className="form-error" role="alert">! {error}</p> : <p className="form-help">Prototype code: <button type="button" onClick={() => setCode("YYGS-DEMO")}>YYGS-DEMO</button></p>}</form><div className="privacy-note"><b>WHY A CODE?</b>It chooses a cohort, not a public identity. Production codes should be single-use, expiring, and revocable.</div></div>
       </section>
-    </div>
+    </main>
   );
+}
+
+function LoadingWorld({ cohort }: { cohort: Cohort }) {
+  return <main className="loading-world"><BrandMark /><span className="eyebrow">LOADING {cohort.shortName}</span><h1>Opening your campus world…</h1></main>;
+}
+
+function ProfileSetup({ cohort, onSave }: { cohort: Cohort; onSave: (profile: Profile) => void }) {
+  const [pseudonym, setPseudonym] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [hobbies, setHobbies] = useState("");
+  const [stream, setStream] = useState<Profile["stream"]>("IST");
+  const [capstone, setCapstone] = useState("");
+  const [disciplines, setDisciplines] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
+  const [interestDetail, setInterestDetail] = useState("");
+  const [discoveryMode, setDiscoveryMode] = useState<Profile["discoveryMode"]>("bridge");
+  const [socialOptIn, setSocialOptIn] = useState(true);
+  const [foodRestrictions, setFoodRestrictions] = useState("");
+  const [budget, setBudget] = useState<Profile["budget"]>("free");
+  const [leaderboardOptIn, setLeaderboardOptIn] = useState(false);
+  const [error, setError] = useState("");
+
+  function toggle(list: string[], item: string, setter: (value: string[]) => void) {
+    setter(list.includes(item) ? list.filter((value) => value !== item) : [...list, item]);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pseudonym.trim().length < 2 || interests.length < 2) return setError("Choose an alias and at least two interests.");
+    onSave({ cohortCode: cohort.code, pseudonym: pseudonym.trim(), origin, hobbies, stream, capstone, disciplines, interests, interestDetail, discoveryMode, socialOptIn, foodRestrictions, budget, leaderboardOptIn });
+  }
+
+  return (
+    <main className="profile-shell">
+      <header className="profile-header"><div className="brand"><BrandMark /><span>SIDEQUEST</span><em>YYGS</em></div><div><span>WORLD LOADED</span><b>{cohort.name}</b></div></header>
+      <form className="profile-card" onSubmit={submit}>
+        <div className="profile-intro"><span className="eyebrow">BUILD YOUR INTEREST MAP</span><h1>What could pull you into a great conversation?</h1><p>This is not a dating profile. SideQuest uses a small, private set of interests to offer either shared-ground or cross-perspective conversations.</p></div>
+        <div className="form-section two-col"><label>PIXEL ALIAS<input value={pseudonym} onChange={(event) => setPseudonym(event.target.value)} placeholder="e.g. NovaFox" maxLength={24} /></label><label>WHERE ARE YOU FROM? <small>OPTIONAL / PRIVATE</small><input value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Country or broad region" maxLength={80} /></label></div>
+        <div className="form-section"><span className="field-label">YYGS STREAM</span><div className="segmented">{(["IST", "SGC", "PLE"] as const).map((item) => <button type="button" className={stream === item ? "selected" : ""} key={item} onClick={() => setStream(item)}>{item}</button>)}</div></div>
+        <div className="form-section"><span className="field-label">INTELLECTUAL INTERESTS · PICK AT LEAST TWO</span><div className="chip-grid">{INTERESTS.map((item) => <button type="button" className={interests.includes(item) ? "selected" : ""} key={item} onClick={() => toggle(interests, item, setInterests)}>{item}</button>)}</div></div>
+        <div className="form-section"><span className="field-label">DISCIPLINARY LENSES</span><div className="chip-grid subtle">{DISCIPLINES.map((item) => <button type="button" className={disciplines.includes(item) ? "selected" : ""} key={item} onClick={() => toggle(disciplines, item, setDisciplines)}>{item}</button>)}</div></div>
+        <div className="form-section two-col"><label>CAPSTONE / QUESTION YOU&apos;RE EXPLORING<textarea value={capstone} onChange={(event) => setCapstone(event.target.value)} placeholder="What problem keeps pulling you back?" maxLength={180} /></label><label>HOBBIES / SPORTS<textarea value={hobbies} onChange={(event) => setHobbies(event.target.value)} placeholder="Running, debate, jazz, robotics…" maxLength={180} /></label></div>
+        <div className="form-section"><label>INTERESTS, IN YOUR OWN WORDS <small>PRIVATE · 500 CHARACTERS</small><textarea value={interestDetail} onChange={(event) => setInterestDetail(event.target.value)} placeholder="Tell the matcher what kind of ideas or collaborations excite you." maxLength={500} /></label></div>
+        <div className="form-section three-col"><label>MATCHING STYLE<select value={discoveryMode} onChange={(event) => setDiscoveryMode(event.target.value as Profile["discoveryMode"])}><option value="adjacent">Shared ground</option><option value="bridge">One shared + one different</option><option value="different">Surprise me</option></select></label><label>MAX FOOD BUDGET<select value={budget} onChange={(event) => setBudget(event.target.value as Profile["budget"])}><option value="free">$0 / free only</option><option value="10">Up to $10</option><option value="20">Up to $20</option></select></label><label>FOOD RESTRICTIONS<input value={foodRestrictions} onChange={(event) => setFoodRestrictions(event.target.value)} placeholder="Optional / private" /></label></div>
+        <div className="consent-row"><label><input type="checkbox" checked={socialOptIn} onChange={(event) => setSocialOptIn(event.target.checked)} /><span><b>Offer me interest-based trio conversations</b>Identities reveal only after everyone accepts.</span></label><label><input type="checkbox" checked={leaderboardOptIn} onChange={(event) => setLeaderboardOptIn(event.target.checked)} /><span><b>Show my pixel alias on rankings</b>Off by default; no real names or bottom ranks.</span></label></div>
+        {error && <p className="form-error">! {error}</p>}
+        <div className="profile-submit"><p>No NetID password is collected. A real pilot must use Yale-approved SSO or a single-use participant claim code.</p><button type="submit">SAVE & REVEAL TODAY&apos;S QUESTS →</button></div>
+      </form>
+    </main>
+  );
+}
+
+function FreeTimeStatus({ day }: { day: number }) {
+  return <div className="time-window"><div><i className="status-pip" /><span><b>FREE TIME ACTIVE</b><small>One quest may be chosen today</small></span></div><div><small>QUEST WINDOW</small><b>DAY {day} · 3:30–4:45 PM</b></div><div><small>NEXT REQUIRED EVENT</small><b>5:00 PM · Dinner</b></div></div>;
+}
+
+function DailyChoice({ day, offers, profile, onChoose, onSafety }: { day: number; offers: Quest[]; profile: Profile; onChoose: (quest: Quest) => void; onSafety: () => void }) {
+  return (
+    <section className="daily-choice">
+      <div className="choice-heading"><div><span className="eyebrow">TODAY&apos;S TWO PATHS · CHOOSE UP TO ONE</span><h1>{day <= 4 ? "Learn the world. Meet a new lens." : "Two safe paths. One real story."}</h1></div><span className="daily-lock">1 CHOICE / DAY</span></div>
+      <div className="choice-grid">{offers.map((quest, index) => <QuestChoiceCard key={quest.id} quest={quest} index={index} profile={profile} onChoose={() => onChoose(quest)} />)}</div>
+      <div className="choice-policy"><span>↻</span><p><b>Not workable for you?</b> Safety, accessibility, budget, dietary, and social-comfort swaps never cost XP or RP.</p><button onClick={onSafety}>VIEW SWAP RULES</button></div>
+    </section>
+  );
+}
+
+function QuestChoiceCard({ quest, index, profile, onChoose }: { quest: Quest; index: number; profile: Profile; onChoose: () => void }) {
+  const personalReason = quest.category === "people" ? `Matches your ${profile.discoveryMode === "bridge" ? "shared-ground + different-lens" : profile.discoveryMode} preference.` : quest.why;
+  return (
+    <article className="choice-card" style={{ "--quest-color": quest.color } as React.CSSProperties}>
+      <div className="choice-number">PATH {String.fromCharCode(65 + index)}</div>
+      <div className="quest-photo"><span>{quest.photoLabel}</span><i>{quest.icon}</i><small>ADMIN PHOTO / IMAGE SLOT</small></div>
+      <div className="choice-body"><div className="tag-row"><span>{CATEGORY_META[quest.category].label}</span>{quest.orientation && <span>ORIENTATION</span>}<span>{quest.duration}</span></div><h2>{quest.title}</h2><p className="quest-location">⌖ {quest.location}</p><p className="quest-description">{quest.description}</p><div className="why-box"><b>WHY THIS ONE?</b>{personalReason}</div><div className="reward-row"><span><b>{quest.xp}</b> XP</span><span><b>+{quest.rp}</b> RP</span><span><b>{quest.walk}</b> WALK</span><span><b>{quest.proof}</b> PROOF</span></div><button className="primary-button" onClick={onChoose}>CHOOSE THIS QUEST →</button></div>
+    </article>
+  );
+}
+
+function ActiveQuest({ quest, checked, onToggle, onVerify, onAbort, allChecked, onSafety }: { quest: Quest; checked: number[]; onToggle: (index: number) => void; onVerify: () => void; onAbort: () => void; allChecked: boolean; onSafety: () => void }) {
+  return (
+    <article className="active-card" style={{ "--quest-color": quest.color } as React.CSSProperties}>
+      <div className="active-title"><div><span className="eyebrow">QUEST IN PROGRESS · {CATEGORY_META[quest.category].label}</span><h1>{quest.title}</h1><p>⌖ {quest.location}</p></div><div><small>RETURN BY 4:45 PM</small><b>00:37:18</b></div></div>
+      <div className="active-grid"><div><span className="field-label">QUEST CHECKLIST</span>{quest.checklist.map((item, index) => <button key={item} className={checked.includes(index) ? "check-item done" : "check-item"} onClick={() => onToggle(index)}><i>{checked.includes(index) ? "✓" : index + 1}</i><span>{item}</span></button>)}<div className="boundary-note"><b>ONE-TIME CHECKS ONLY</b>Location is requested only when you press verify. No route, background tracking, or peer map is stored.</div></div><aside><div className="active-icon">{quest.icon}</div><div className="active-reward"><b>{quest.xp} XP</b><span>+{quest.rp} RP WHEN VERIFIED</span></div><button className="primary-button" disabled={!allChecked} onClick={onVerify}>{allChecked ? "VERIFY COMPLETION →" : "FINISH CHECKLIST"}</button><button className="help-button" onClick={onSafety}>! HELP / SWAP / REPORT</button><button className="abort-button" onClick={onAbort}>ABORT WITH NO PENALTY</button></aside></div>
+    </article>
+  );
+}
+
+function ProgressPanel({ categoryXp, xp, rp, completed }: { categoryXp: Record<Category, number>; xp: number; rp: number; completed: number }) {
+  return <section className="progress-panel"><div><span className="eyebrow">CATEGORY MASTERY</span><h2>Explore broadly. Earn +3 RP at 80 XP.</h2></div><div className="category-meters">{(Object.keys(CATEGORY_META) as Category[]).map((category) => <div key={category}><span><b>{CATEGORY_META[category].icon} {CATEGORY_META[category].label}</b>{categoryXp[category]}/80 XP</span><i><em style={{ width: `${Math.min(100, (categoryXp[category] / 80) * 100)}%` }} /></i></div>)}</div><div className="score-totals"><span><b>{rp}</b> RP</span><span><b>{xp}</b> XP</span><span><b>{completed}</b> DONE</span></div></section>;
+}
+
+function CampusPanel({ quest, profile, day }: { quest?: Quest; profile: Profile; day: number }) {
+  return <aside className="campus-panel"><div className="panel-heading"><div><span className="eyebrow">APPROVED CAMPUS WORLD</span><h2>Day {day} map</h2></div><span>● SAFE ZONES ONLY</span></div><div className="pixel-map"><div className="road r1" /><div className="road r2" /><div className="map-building mb1"><i /><span>COMMONS</span></div><div className="map-building mb2 locked"><i /><span>PRIVATE</span></div><div className="map-building mb3"><i /><span>OLD CAMPUS</span></div><div className="map-building mb4"><i /><span>DINING</span></div><span className="tree t1">♣</span><span className="tree t2">♣</span><span className="tree t3">♣</span><div className="quest-pin"><b>!</b><span>{quest?.duration ?? "TODAY"}</span></div><div className="player-sprite"><i /><b>{profile.pseudonym}</b></div><div className="map-boundary"><span>ACTIVE BOUNDARY</span></div></div><div className="map-note"><b>NO LIVE STUDENT DOTS</b><p>The map shows approved places, never other participants or stored routes.</p></div><div className="match-teaser"><span>♟</span><div><b>INTEREST BRIDGE READY</b><p>1 shared interest · 2 different streams · public meeting point</p></div></div></aside>;
+}
+
+function ProofModal({ quest, locationState, onLocation, code, setCode, reflection, setReflection, answer, setAnswer, onPhoto, photoReady, canSubmit, reviewing, onSubmit, onClose }: { quest: Quest; locationState: "idle" | "checking" | "verified" | "denied"; onLocation: () => void; code: string; setCode: (value: string) => void; reflection: string; setReflection: (value: string) => void; answer: string; setAnswer: (value: string) => void; onPhoto: (event: ChangeEvent<HTMLInputElement>) => void; photoReady: boolean; canSubmit: boolean; reviewing: boolean; onSubmit: () => void; onClose: () => void }) {
+  return <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="proof-title"><button className="modal-close" onClick={onClose} aria-label="Close verification">×</button><span className="eyebrow">PRIVATE TASK-SPECIFIC PROOF</span><h2 id="proof-title">Verify “{quest.title}”</h2><p className="modal-lede">Only collect the minimum signal needed for this kind of quest. A face is never used to identify you.</p>
+    {quest.verification === "location" && <div className="verification-block"><b>OPTION A · ONE-TIME LOCATION</b><p>Your browser will ask permission only after you press the button. The real system should store only pass/fail for the approved zone—not coordinates.</p><button className={`location-button ${locationState}`} onClick={onLocation}>{locationState === "checking" ? "CHECKING…" : locationState === "verified" ? "✓ APPROVED ZONE CONFIRMED" : locationState === "denied" ? "LOCATION UNAVAILABLE · USE AN ALTERNATIVE" : "CHECK MY LOCATION ONCE"}</button><label>OPTION B · VENUE / STAFF CODE<input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="E.G. STAR-7" /></label><label className="camera-box"><input type="file" accept="image/*" capture="environment" onChange={onPhoto} /><span>▣</span><b>{photoReady ? "SCENE PHOTO READY" : "OPTION C · FRESH LANDMARK PHOTO"}</b><small>No selfie required; keep other people out of frame.</small></label></div>}
+    {quest.verification === "peer-code" && <div className="verification-block"><b>MUTUAL GROUP CONFIRMATION</b><p>Every consenting trio receives the same short-lived encounter code. Typed names cannot verify this task.</p><label>GROUP CODE<input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="E.G. BRIDGE-4" /></label><label>ONE PRIVATE TAKEAWAY<textarea value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="What idea or method surprised you? Do not include anyone’s full name." maxLength={280} /></label></div>}
+    {quest.verification === "answer" && <div className="verification-block"><b>PUZZLE RESPONSE</b><p>The production checker should accept normalized variants and send ambiguous responses to review.</p><label>YOUR ANSWER<textarea value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Enter the clue answer or observation…" maxLength={240} /></label></div>}
+    {quest.verification === "photo" && <div className="verification-block"><label className="camera-box large"><input type="file" accept="image/*" capture="environment" onChange={onPhoto} /><span>▣</span><b>{photoReady ? "CAMPUS DETAIL READY" : "CAPTURE A FRESH CAMPUS DETAIL"}</b><small>No rooms, badges, schedules, faces, or non-consenting people.</small></label></div>}
+    <div className="privacy-note"><b>PROTOTYPE PRIVACY</b>Files remain in this browser demo. A pilot needs private storage, EXIF stripping, access logs, manual appeal, and automatic deletion.</div><button className="primary-button full" disabled={!canSubmit || reviewing} onClick={onSubmit}>{reviewing ? "CHECKING PRIVATE PROOF…" : "SUBMIT & AWARD REWARD →"}</button></section></div>;
+}
+
+function MatchModal({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+  const [sent, setSent] = useState(false);
+  return <div className="modal-backdrop"><section className="modal match-modal"><button className="modal-close" onClick={onClose}>×</button><span className="eyebrow">INTEREST BRIDGE · MUTUAL OPT-IN</span><h2>Your potential conversation trio</h2><p className="modal-lede">Not people-swiping: one shared anchor, one different lens, and a structured 30-minute endpoint.</p><div className="bridge-diagram"><div><i>✦</i><b>{profile.pseudonym}</b><span>{profile.stream}</span></div><em>+ {profile.interests[0] ?? "Curiosity"}</em><div><i>◈</i><b>Mira</b><span>IST · Physics</span></div><em>+ DIFFERENT LENS</em><div><i>◆</i><b>Noor</b><span>PLE · Ethics</span></div></div><div className="bridge-details"><div><b>SHARED THREAD</b><span>{profile.interests[0] ?? "Interdisciplinary ideas"}</span></div><div><b>DIFFERENT LENSES</b><span>Physics · Ethics · {profile.stream}</span></div><div><b>PUBLIC MEETING</b><span>Commons staffed table · 4:00 PM</span></div></div><div className="conversation-prompts"><b>STARTER PROMPTS</b><p>1. What is one belief your field made you revise?</p><p>2. What tool from another discipline would improve your capstone?</p><p>3. What question would you explore together in one week?</p></div><div className="cvent-status"><span>CV</span><p><b>CVENT BRIDGE: NOT CONNECTED</b>A real integration needs official server-side API credentials. The public API cannot clone Cvent’s full UI or send Attendee Hub chat/push messages.</p></div><button className="primary-button full" disabled={sent || !profile.socialOptIn} onClick={() => setSent(true)}>{sent ? "✓ PROTOTYPE INVITE QUEUED" : profile.socialOptIn ? "SEND MUTUAL OPT-IN INVITE" : "SOCIAL MATCHING IS OFF"}</button></section></div>;
+}
+
+function LeaderboardModal({ profile, xp, rp, completed, onClose }: { profile: Profile; xp: number; rp: number; completed: number; onClose: () => void }) {
+  const rows = [{ alias: "CedarByte", rp: 9, xp: 170, done: 7 }, { alias: "AtlasMoth", rp: 8, xp: 190, done: 7 }, { alias: profile.pseudonym, rp, xp, done: completed }, { alias: "MangoQuark", rp: 5, xp: 130, done: 6 }].sort((a, b) => b.rp - a.rp || b.xp - a.xp || b.done - a.done);
+  return <div className="modal-backdrop"><section className="modal"><button className="modal-close" onClick={onClose}>×</button><span className="eyebrow">OPT-IN COHORT RANKINGS</span><h2>RP first. XP second. Tasks third.</h2><p className="modal-lede">One rewarded quest per day keeps the playing field equal. Speed is never a tie-breaker.</p>{profile.leaderboardOptIn ? <div className="leaderboard"><div className="leaderboard-head"><span>RANK / PIXEL ALIAS</span><span>RP</span><span>XP</span><span>DONE</span></div>{rows.map((row, index) => <div className={row.alias === profile.pseudonym ? "you" : ""} key={row.alias}><span><i>{index + 1}</i>{row.alias}</span><b>{row.rp}</b><b>{row.xp}</b><b>{row.done}</b></div>)}</div> : <div className="ranking-optout"><b>YOUR ALIAS IS HIDDEN</b><p>You can still earn rewards and see private progress. Public individual rankings are off unless you explicitly opt in.</p></div>}<div className="cohort-goal"><b>COOPERATIVE GOAL</b><span>68% of the approved landmark set explored</span><i><em style={{ width: "68%" }} /></i></div></section></div>;
 }
 
 function SafetyModal({ onClose }: { onClose: () => void }) {
-  const rules = [
-    ["Stay inside", "Only staff-approved public zones can appear."],
-    ["Protect the schedule", "A 15-minute return buffer is always reserved."],
-    ["Walk only", "No rideshare, cars, bikes, scooters, or transit."],
-    ["Consent first", "Never photograph sessions, rooms, badges, or other people."],
-    ["Skip freely", "Reroll, switch proof, or abort without losing XP."],
-    ["Get help", "In a real pilot, contact YYGS staff—not the app—in an emergency."],
-  ];
-  return (
-    <div className="modal-backdrop">
-      <section className="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="safety-title">
-        <button className="modal-close" onClick={onClose} aria-label="Close safety information">×</button>
-        <span className="section-eyebrow">NON-NEGOTIABLE GUARDRAILS</span>
-        <h2 id="safety-title">Adventure without pressure.</h2>
-        <p className="modal-lede">Randomness only chooses from a human-reviewed safe set. It never outranks YYGS rules, staff instructions, accessibility, or your own judgment.</p>
-        <div className="rule-grid">
-          {rules.map(([title, body], index) => <div key={title}><i>{index + 1}</i><p><b>{title}</b>{body}</p></div>)}
-        </div>
-        <div className="emergency-note"><b>FEEL UNSAFE?</b> Stop the quest, return to an approved staffed location, and follow official YYGS emergency guidance.</div>
-        <button className="primary-button full-button" onClick={onClose}>I UNDERSTAND</button>
-      </section>
-    </div>
-  );
+  const rules = [["Public places only", "Staff-approved, open, accessible zones."], ["Consent before matching", "Trios reveal only after everyone accepts."], ["No credential collection", "NetID passwords belong only on official Yale SSO."], ["Minimal proof", "One-time location, mutual code, answer, or scene photo."], ["Equal alternatives", "Free, accessible, no-camera swaps earn equal rewards."], ["Leave freely", "Abort, block, report, or contact staff without penalty."]];
+  return <div className="modal-backdrop"><section className="modal"><button className="modal-close" onClick={onClose}>×</button><span className="eyebrow">NON-NEGOTIABLE GUARDRAILS</span><h2>Connection without coercion.</h2><p className="modal-lede">Randomness operates only after session rules, safety, schedule, access, budget, dietary, and personal constraints remove incompatible tasks.</p><div className="rule-grid">{rules.map(([title, body], index) => <div key={title}><i>{index + 1}</i><p><b>{title}</b>{body}</p></div>)}</div><div className="danger-note"><b>FEEL UNSAFE?</b>Stop, return to an approved staffed location, and follow official YYGS support guidance. The app is not an emergency service.</div><button className="primary-button full" onClick={onClose}>I UNDERSTAND</button></section></div>;
 }
 
 function LogicModal({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="modal-backdrop">
-      <section className="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="logic-title">
-        <button className="modal-close" onClick={onClose} aria-label="Close explanation">×</button>
-        <span className="section-eyebrow">CONTROLLED RANDOMNESS</span>
-        <h2 id="logic-title">How a quest finds you</h2>
-        <p className="modal-lede">Inspired by Max Hawkins&apos; idea of using chance to break routines—adapted for students by constraining chance before it begins.</p>
-        <div className="logic-flow">
-          <div><i>1</i><p><b>HARD FILTERS</b>Boundary, free-time window, return buffer, public access, weather, cost, and age safety.</p></div>
-          <span>→</span>
-          <div><i>2</i><p><b>YOUR NEEDS</b>Accessibility, dietary needs, photo preference, energy, solo/group comfort, and exclusions.</p></div>
-          <span>→</span>
-          <div><i>3</i><p><b>SAFE CHANCE</b>Interests improve the odds, novelty prevents repetition, and a random factor keeps discovery alive.</p></div>
-        </div>
-        <div className="formula-box"><b>ILLUSTRATIVE MIX</b><span>25% interests</span><span>25% novelty</span><span>15% social fit</span><span>15% category mix</span><span>10% time fit</span><span>10% chance</span></div>
-        <p className="logic-footnote">Hard safety constraints are filters, never soft scores. No AI can publish a physical quest or override an exclusion.</p>
-        <button className="primary-button full-button" onClick={onClose}>SHOW ME A QUEST</button>
-      </section>
-    </div>
-  );
+  return <div className="modal-backdrop"><section className="modal"><button className="modal-close" onClick={onClose}>×</button><span className="eyebrow">TWO TASKS · THREE CATEGORIES · ONE CHOICE</span><h2>How today’s paths are selected</h2><div className="logic-flow"><div><i>1</i><p><b>HARD FILTERS</b>Day 2–12, boundary, open hours, free-time return buffer, capacity, accessibility, diet, budget, and consent.</p></div><span>→</span><div><i>2</i><p><b>PERSONAL FIT</b>Interests, stream, capstone, category balance, matching style, and novelty.</p></div><span>→</span><div><i>3</i><p><b>SAFE CHANCE</b>Two eligible tasks from different categories. You choose at most one.</p></div></div><div className="formula"><span>30% interests</span><span>25% novelty / different lens</span><span>15% category balance</span><span>15% social fit</span><span>10% logistics</span><span>5% chance</span></div><p className="fine-print">Hard safety filters are never converted into scores. AI may rewrite flavor text, but it cannot invent or approve a physical-world task.</p><button className="primary-button full" onClick={onClose}>BACK TO TODAY&apos;S PATHS</button></section></div>;
 }
 
-function CompletionScreen({ quest, xp, completedCount, onContinue }: { quest: Quest; xp: number; completedCount: number; onContinue: () => void }) {
-  return (
-    <section className="completion-screen">
-      <div className="victory-rays" aria-hidden="true" />
-      <span className="victory-spark one">✦</span><span className="victory-spark two">✦</span>
-      <div className="victory-badge"><span>✓</span></div>
-      <span className="section-eyebrow">QUEST COMPLETE!</span>
-      <h1>{quest.title}</h1>
-      <p>You made the familiar a little stranger.</p>
-      <div className="xp-reward"><b>+125 XP</b><span>100 COMPLETION · 25 NEW CATEGORY</span></div>
-      <div className="completion-stats">
-        <div><b>{xp}</b><small>TOTAL XP</small></div>
-        <div><b>{completedCount}</b><small>QUESTS DONE</small></div>
-        <div><b>4/7</b><small>CATEGORIES</small></div>
-      </div>
-      <button className="primary-button" onClick={onContinue}>RETURN TO QUEST BOARD →</button>
-      <small className="proof-purge">Private proof accepted · scheduled for automatic deletion</small>
-    </section>
-  );
+function CompletionScreen({ quest, xp, rp, completed, categoryBonus, day, onContinue }: { quest: Quest; xp: number; rp: number; completed: number; categoryBonus: number; day: number; onContinue: () => void }) {
+  return <section className="completion-screen"><div className="victory-mark">✓</div><span className="eyebrow">DAY {day} QUEST VERIFIED</span><h1>{quest.title}</h1><p>One new place, person, or perspective—without giving randomness control over your boundaries.</p><div className="reward-burst"><b>+{quest.xp} XP</b><span>+{quest.rp} RP{categoryBonus ? ` · +${categoryBonus} CATEGORY RP` : ""}</span></div><div className="completion-stats"><span><b>{rp}</b> TOTAL RP</span><span><b>{xp}</b> TOTAL XP</span><span><b>{completed}</b> VERIFIED TASKS</span></div><div className="daily-complete-note"><b>TODAY&apos;S CHOICE IS USED</b>Additional tasks do not earn rewards. This protects free time and keeps rankings fair.</div><button className="primary-button" onClick={onContinue}>{day < 12 ? "PREVIEW NEXT DAY (DEMO) →" : "VIEW SESSION RECAP →"}</button></section>;
+}
+
+function PixelScene() {
+  return <div className="pixel-scene" aria-hidden="true"><div className="pixel-sun" /><div className="pixel-building"><i /><i /><i /><i /><i /><i /></div><div className="pixel-ground" /><span className="scene-player">✦</span><span className="scene-pin">!</span></div>;
 }
