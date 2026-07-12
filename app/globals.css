@@ -81,6 +81,95 @@ h1, h2 { font-family: Georgia, "Times New Roman", serif; }
 .completion-screen { min-height: 680px; padding: 72px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; color: white; background: #201727; background-image: repeating-conic-gradient(from 0deg at 50% 26%,rgba(168,119,211,.13) 0deg 10deg,transparent 10deg 22deg); }.victory-mark { width: 108px; height: 108px; display: grid; place-items: center; color: #3c224c; background: var(--gold); border: 7px solid white; box-shadow: 9px 9px var(--purple); font-family: Impact,sans-serif; font-size: 54px; transform: rotate(45deg); }.completion-screen .eyebrow { margin-top: 32px; color: #caa7ea; }.completion-screen h1 { margin: 10px 0 4px; font-size: 54px; }.completion-screen > p { max-width: 650px; margin: 0; color: #c8bdcc; font-family: Georgia,serif; font-style: italic; }.reward-burst { margin: 22px 0 16px; }.reward-burst b { display: block; color: var(--gold); font-family: Impact,sans-serif; font-size: 42px; }.reward-burst span { color: #b7a9bc; font-size: 8px; }.completion-stats { width: min(520px,100%); display: grid; grid-template-columns: repeat(3,1fr); border: 1px solid #5e5066; }.completion-stats span { padding: 13px; color: #ad9fb3; border-right: 1px solid #5e5066; font-size: 6px; }.completion-stats span:last-child { border-right: 0; }.completion-stats b { display: block; color: white; font-size: 20px; }.daily-complete-note { width: min(520px,100%); margin: 14px 0 20px; padding: 11px; color: #a9cfc2; background: rgba(32,100,82,.2); border: 1px solid #477b6e; font-size: 7px; }.daily-complete-note b { display: block; }
 footer { min-height: 80px; padding: 20px clamp(20px,4vw,65px); display: flex; justify-content: space-between; align-items: center; color: #b9aebf; background: var(--ink); border-top: 5px solid var(--purple); font-size: 7px; } footer p { margin: 0; } footer b { color: #dbc8ed; }
 
+/* Readability pass: preserve the pixel style without using micro-type. */
+body { line-height: 1.5; }
+.eyebrow, .field-label { font-size: 12px; line-height: 1.45; letter-spacing: 1.35px; }
+.brand em, .invite-header > span { font-size: 11px; }
+.primary-button, .invite-entry button, .profile-submit button { font-size: 13px; line-height: 1.35; }
+.three-steps span { padding: 15px 13px; font-size: 11px; line-height: 1.45; }
+.three-steps b { font-size: 15px; }
+.invite-console label, .form-help, .form-error, .privacy-note { font-size: 12px; line-height: 1.55; }
+.profile-header > div:last-child span { font-size: 11px; }
+.profile-header > div:last-child b { font-size: 13px; }
+.form-section label, .field-label { font-size: 12px; line-height: 1.45; }
+.form-section label small { font-size: 10px; }
+.form-section input, .form-section textarea, .form-section select, .verification-block input, .verification-block textarea { font-size: 16px; line-height: 1.5; }
+.segmented button, .chip-grid button { min-height: 44px; font-size: 12px; line-height: 1.3; }
+.consent-row span, .profile-submit p { font-size: 12px; line-height: 1.55; }
+.consent-row b { font-size: 13px; }
+.topbar { min-height: 88px; }
+.topbar nav button { font-size: 11px; line-height: 1.35; }
+.score-cluster > span { min-width: 64px; font-size: 10px; }
+.score-cluster b { font-size: 17px; }
+.prototype-banner { min-height: 46px; font-size: 12px; line-height: 1.4; }
+.prototype-banner button { font-size: 11px; }
+.time-window { min-height: 78px; }
+.time-window small { font-size: 11px; line-height: 1.3; }
+.time-window b { font-size: 13px; line-height: 1.35; }
+.daily-lock { padding: 9px 12px; font-size: 11px; }
+.choice-number { padding: 6px 8px; font-size: 11px; }
+.quest-photo span { padding: 6px; font-size: 10px; }
+.quest-photo small { font-size: 10px; }
+.tag-row { gap: 7px; }
+.tag-row span { padding: 6px 8px; font-size: 11px; line-height: 1.25; }
+.choice-body h2 { font-size: 30px; line-height: 1.08; }
+.quest-location { font-size: 12px; line-height: 1.4; }
+.quest-description { min-height: 124px; font-size: 16px; line-height: 1.6; }
+.why-box { min-height: 82px; padding: 13px; font-size: 12px; line-height: 1.55; }
+.why-box b { font-size: 11px; }
+.reward-row span { padding: 10px; font-size: 10px; line-height: 1.35; }
+.reward-row b { font-size: 12px; }
+.choice-policy { padding: 13px 15px; }
+.choice-policy p, .choice-policy button { font-size: 12px; line-height: 1.5; }
+.active-title p { font-size: 13px; }
+.active-title > div:last-child small { font-size: 11px; }
+.check-item { min-height: 68px; padding: 11px 13px; }
+.check-item span { font-size: 16px; line-height: 1.45; }
+.boundary-note { padding: 14px; font-size: 12px; line-height: 1.55; }
+.active-reward span, .help-button, .abort-button { font-size: 11px; line-height: 1.4; }
+.progress-panel h2 { font-size: 20px; line-height: 1.25; }
+.category-meters { gap: 12px; }
+.category-meters span { font-size: 11px; line-height: 1.35; }
+.category-meters > div > i, .cohort-goal > i { height: 10px; margin-top: 6px; }
+.score-totals span { padding: 11px 6px; font-size: 10px; }
+.panel-heading { height: 64px; }
+.panel-heading > span { padding: 7px 9px; font-size: 10px; }
+.map-building span, .quest-pin span, .player-sprite b, .map-boundary span { font-size: 10px; line-height: 1.25; }
+.map-note { padding: 12px 13px; }
+.map-note b, .map-note p { font-size: 12px; line-height: 1.5; }
+.match-teaser { padding: 13px; }
+.match-teaser b { font-size: 12px; }
+.match-teaser p { font-size: 11px; line-height: 1.45; }
+.modal { width: min(820px,100%); }
+.modal-lede { font-size: 17px; line-height: 1.6; }
+.verification-block > b { font-size: 13px; }
+.verification-block > p, .verification-block label, .location-button { font-size: 12px; line-height: 1.55; }
+.camera-box small { font-size: 11px; }
+.rule-grid p { font-size: 12px; line-height: 1.55; }
+.rule-grid b { font-size: 13px; }
+.danger-note { padding: 14px; font-size: 12px; line-height: 1.5; }
+.logic-flow p { font-size: 12px; line-height: 1.55; }
+.logic-flow b { font-size: 13px; }
+.formula span { padding: 7px 9px; font-size: 11px; }
+.fine-print { font-size: 12px; line-height: 1.55; }
+.bridge-diagram b { font-size: 13px; }
+.bridge-diagram span, .bridge-diagram em { font-size: 11px; }
+.bridge-details b { font-size: 10px; }
+.bridge-details span { font-size: 12px; line-height: 1.4; }
+.conversation-prompts b { font-size: 11px; }
+.conversation-prompts p { font-size: 15px; line-height: 1.45; }
+.cvent-status > span { font-size: 11px; }
+.cvent-status p { font-size: 12px; line-height: 1.55; }
+.leaderboard-head { font-size: 10px; }
+.leaderboard > div:not(.leaderboard-head) { padding: 12px; font-size: 12px; }
+.ranking-optout b { font-size: 14px; }
+.ranking-optout p { font-size: 12px; line-height: 1.5; }
+.cohort-goal b, .cohort-goal span { font-size: 11px; }
+.reward-burst span { font-size: 12px; }
+.completion-stats span { font-size: 11px; line-height: 1.4; }
+.daily-complete-note { padding: 14px; font-size: 12px; line-height: 1.5; }
+footer { min-height: 92px; font-size: 12px; line-height: 1.5; }
+
 @media (max-width: 1100px) {
   .invite-stage { grid-template-columns: 1fr; }.invite-copy { text-align: center; }.invite-copy > p { margin-inline: auto; }.invite-console { width: min(680px,100%); margin-inline: auto; }.dashboard { grid-template-columns: 1fr; }.campus-panel { order: -1; }.pixel-map { min-height: 400px; }.topbar nav { gap: 10px; }.progress-panel { grid-template-columns: 1fr; }
 }
