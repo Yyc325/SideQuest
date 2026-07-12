@@ -56,7 +56,16 @@ const INVITE_CODES: Record<string, Cohort> = {
   "YYGS-DEMO": { code: "YYGS-DEMO", name: "YYGS 2026 · Demo Session", shortName: "DEMO 2026", zone: "Prototype boundary + sample catalog" },
   "IST-2026": { code: "IST-2026", name: "Innovations in Science & Technology · Session I", shortName: "IST · SESSION I", zone: "Session I boundary + schedule" },
   "PLE-2026": { code: "PLE-2026", name: "Politics, Law & Economics · Session II", shortName: "PLE · SESSION II", zone: "Session II boundary + schedule" },
+  "IST-S1-26": { code: "IST-S1-26", name: "Innovations in Science & Technology · Session I", shortName: "IST · SESSION I", zone: "Session I demo boundary + IST quest catalog" },
+  "SGC-S1-26": { code: "SGC-S1-26", name: "Solving Global Challenges · Session I", shortName: "SGC · SESSION I", zone: "Session I demo boundary + SGC quest catalog" },
+  "PLE-S2-26": { code: "PLE-S2-26", name: "Politics, Law & Economics · Session II", shortName: "PLE · SESSION II", zone: "Session II demo boundary + PLE quest catalog" },
+  "IST-S2-26": { code: "IST-S2-26", name: "Innovations in Science & Technology · Session II", shortName: "IST · SESSION II", zone: "Session II demo boundary + IST quest catalog" },
+  "SGC-S3-26": { code: "SGC-S3-26", name: "Solving Global Challenges · Session III", shortName: "SGC · SESSION III", zone: "Session III demo boundary + SGC quest catalog" },
+  "PLE-S3-26": { code: "PLE-S3-26", name: "Politics, Law & Economics · Session III", shortName: "PLE · SESSION III", zone: "Session III demo boundary + PLE quest catalog" },
+  "STAFF-PREVIEW": { code: "STAFF-PREVIEW", name: "YYGS Staff Preview", shortName: "STAFF PREVIEW", zone: "All prototype controls + sample catalog" },
 };
+
+const PRESENTATION_CODES = ["YYGS-DEMO", "IST-S1-26", "SGC-S1-26", "PLE-S2-26", "IST-S2-26", "SGC-S3-26", "PLE-S3-26", "STAFF-PREVIEW"];
 
 const INTERESTS = ["Philosophy", "Coding", "Mathematics", "Climate", "Policy", "Art", "Physics", "History", "Biology", "Entrepreneurship", "Literature", "Music"];
 const DISCIPLINES = ["Computer Science", "Physics", "Engineering", "Economics", "Law", "Public Health", "Politics", "Arts"];
@@ -439,7 +448,7 @@ function InviteGate({ onJoin }: { onJoin: (cohort: Cohort) => void }) {
       <header className="invite-header"><div className="brand"><BrandMark /><span>SIDEQUEST</span><em>YYGS</em></div><span>INVITE-ONLY CAMPUS ADVENTURES</span></header>
       <section className="invite-stage">
         <div className="invite-copy"><span className="eyebrow">NO NETID PASSWORD. JUST YOUR SESSION CODE.</span><h1>Your adventure<br />starts here.</h1><p>Each YYGS session has its own approved boundary, schedule, quest catalog, and participant pool. The code opens the right world without asking this add-on to handle Yale credentials.</p><div className="three-steps"><span><b>01</b>ENTER A CODE</span><span><b>02</b>BUILD AN INTEREST MAP</span><span><b>03</b>CHOOSE ONE DAILY QUEST</span></div></div>
-        <div className="invite-console"><PixelScene /><form onSubmit={submit}><span className="eyebrow">SESSION INVITE</span><label htmlFor="invite-code">INVITE CODE</label><div className="invite-entry"><input id="invite-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }} placeholder="YYGS-DEMO" autoComplete="off" spellCheck={false} /><button type="submit" disabled={!code.trim()}>ENTER WORLD →</button></div>{error ? <p className="form-error" role="alert">! {error}</p> : <p className="form-help">Prototype code: <button type="button" onClick={() => setCode("YYGS-DEMO")}>YYGS-DEMO</button></p>}</form><div className="privacy-note"><b>WHY A CODE?</b>It chooses a cohort, not a public identity. Production codes should be single-use, expiring, and revocable.</div></div>
+        <div className="invite-console"><PixelScene /><form onSubmit={submit}><span className="eyebrow">SESSION INVITE</span><label htmlFor="invite-code">INVITE CODE</label><div className="invite-entry"><input id="invite-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }} placeholder="YYGS-DEMO" autoComplete="off" spellCheck={false} /><button type="submit" disabled={!code.trim()}>ENTER WORLD →</button></div>{error ? <p className="form-error" role="alert">! {error}</p> : <div className="demo-code-picker"><span>DEMO CODES</span><div>{PRESENTATION_CODES.map((demoCode) => <button type="button" key={demoCode} onClick={() => setCode(demoCode)}>{demoCode}</button>)}</div></div>}</form><div className="privacy-note"><b>WHY A CODE?</b>It chooses a cohort, not a public identity. Production codes should be single-use, expiring, and revocable.</div></div>
       </section>
     </main>
   );
