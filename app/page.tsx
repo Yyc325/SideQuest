@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 type Category = "place" | "people" | "puzzle";
 type Verification = "location" | "peer-code" | "answer" | "photo";
@@ -242,6 +242,70 @@ const CATEGORY_META: Record<Category, { label: string; icon: string }> = {
   people: { label: "MEET PEOPLE", icon: "♟" },
   puzzle: { label: "SOLVE A PUZZLE", icon: "?" },
 };
+
+type LatLng = [number, number];
+
+type LeafletLayer = {
+  addTo(map: LeafletMapInstance): LeafletLayer;
+  bindPopup(content: string): LeafletLayer;
+};
+
+type LeafletBoundary = LeafletLayer & {
+  getBounds(): unknown;
+};
+
+type LeafletMapInstance = {
+  setView(center: LatLng, zoom: number): LeafletMapInstance;
+  fitBounds(bounds: unknown, options?: { padding?: [number, number] }): LeafletMapInstance;
+  invalidateSize(): void;
+  remove(): void;
+};
+
+type LeafletNamespace = {
+  map(element: HTMLElement, options?: { zoomControl?: boolean; scrollWheelZoom?: boolean }): LeafletMapInstance;
+  tileLayer(url: string, options: { maxZoom: number; attribution: string }): LeafletLayer;
+  polygon(points: LatLng[], options: { color: string; weight: number; dashArray: string; fillColor: string; fillOpacity: number }): LeafletBoundary;
+  circleMarker(point: LatLng, options: { radius: number; color: string; weight: number; fillColor: string; fillOpacity: number }): LeafletLayer;
+};
+
+declare global {
+  interface Window {
+    L?: LeafletNamespace;
+  }
+}
+
+const CAMPUS_LOCATIONS: Array<{ name: string; point: LatLng; note: string; questIds: string[] }> = [
+  { name: "Old Campus", point: [41.30827, -72.92802], note: "Orientation landmark · public outdoor paths", questIds: ["campus-compass"] },
+  { name: "Beinecke Library", point: [41.31136, -72.92708], note: "Public exhibition access only when confirmed open", questIds: ["campus-compass", "beinecke-detective"] },
+  { name: "Sterling Memorial Library", point: [41.31191, -72.92858], note: "Staff-approved public areas only", questIds: [] },
+  { name: "Yale Schwarzman Center", point: [41.30973, -72.92636], note: "Potential staffed Interest Bridge meeting point", questIds: ["one-thread-new-lens", "capstone-cross-pollination"] },
+  { name: "Yale University Art Gallery", point: [41.30825, -72.93062], note: "Public gallery tasks only during approved hours", questIds: ["yale-geoguessr"] },
+  { name: "Yale Bookstore", point: [41.31043, -72.92963], note: "No purchase required", questIds: ["bookstore-trail"] },
+  { name: "Payne Whitney Gymnasium", point: [41.3131, -72.93085], note: "Access-dependent; staff approval required", questIds: [] },
+];
+
+const DEMO_BOUNDARY: LatLng[] = [
+  [41.30745, -72.9315],
+  [41.30745, -72.92515],
+  [41.31385, -72.92495],
+  [41.31405, -72.93165],
+];
+
+function waitForLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  return new Promise<LeafletNamespace>((resolve, reject) => {
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      if (window.L) {
+        window.clearInterval(timer);
+        resolve(window.L);
+      } else if (Date.now() - startedAt > 8000) {
+        window.clearInterval(timer);
+        reject(new Error("Leaflet did not load"));
+      }
+    }, 100);
+  });
+}
 
 function dailyOffers(day: number, profile: Profile): Quest[] {
   if (day <= 4) {
@@ -543,7 +607,59 @@ function ProgressPanel({ categoryXp, xp, rp, completed }: { categoryXp: Record<C
 }
 
 function CampusPanel({ quest, profile, day }: { quest?: Quest; profile: Profile; day: number }) {
-  return <aside className="campus-panel"><div className="panel-heading"><div><span className="eyebrow">APPROVED CAMPUS WORLD</span><h2>Day {day} map</h2></div><span>● SAFE ZONES ONLY</span></div><div className="pixel-map"><div className="road r1" /><div className="road r2" /><div className="map-building mb1"><i /><span>COMMONS</span></div><div className="map-building mb2 locked"><i /><span>PRIVATE</span></div><div className="map-building mb3"><i /><span>OLD CAMPUS</span></div><div className="map-building mb4"><i /><span>DINING</span></div><span className="tree t1">♣</span><span className="tree t2">♣</span><span className="tree t3">♣</span><div className="quest-pin"><b>!</b><span>{quest?.duration ?? "TODAY"}</span></div><div className="player-sprite"><i /><b>{profile.pseudonym}</b></div><div className="map-boundary"><span>ACTIVE BOUNDARY</span></div></div><div className="map-note"><b>NO LIVE STUDENT DOTS</b><p>The map shows approved places, never other participants or stored routes.</p></div><div className="match-teaser"><span>♟</span><div><b>INTEREST BRIDGE READY</b><p>1 shared interest · 2 different streams · public meeting point</p></div></div></aside>;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<LeafletMapInstance | null>(null);
+  const [mapState, setMapState] = useState<"loading" | "ready" | "error">("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    setMapState("loading");
+
+    waitForLeaflet().then((leaflet) => {
+      if (cancelled || !containerRef.current) return;
+      mapRef.current?.remove();
+      const map = leaflet.map(containerRef.current, { zoomControl: true, scrollWheelZoom: false }).setView([41.31075, -72.9282], 15);
+      mapRef.current = map;
+
+      leaflet.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+
+      const boundary = leaflet.polygon(DEMO_BOUNDARY, {
+        color: "#6f42c1",
+        weight: 4,
+        dashArray: "8 7",
+        fillColor: "#8f6bc1",
+        fillOpacity: 0.08,
+      }).addTo(map).bindPopup("Demo boundary only. YYGS staff must replace this polygon before any real pilot.") as LeafletBoundary;
+
+      CAMPUS_LOCATIONS.forEach((location) => {
+        const selected = Boolean(quest && location.questIds.includes(quest.id));
+        leaflet.circleMarker(location.point, {
+          radius: selected ? 11 : 7,
+          color: selected ? "#17131f" : "#ffffff",
+          weight: selected ? 4 : 3,
+          fillColor: selected ? "#efbd4d" : "#6f42c1",
+          fillOpacity: 1,
+        }).addTo(map).bindPopup(`<strong>${location.name}</strong><br>${location.note}${selected ? "<br><b>Today’s quest location</b>" : ""}`);
+      });
+
+      map.fitBounds(boundary.getBounds(), { padding: [18, 18] });
+      window.setTimeout(() => map.invalidateSize(), 0);
+      setMapState("ready");
+    }).catch(() => {
+      if (!cancelled) setMapState("error");
+    });
+
+    return () => {
+      cancelled = true;
+      mapRef.current?.remove();
+      mapRef.current = null;
+    };
+  }, [quest?.id]);
+
+  return <aside className="campus-panel"><div className="panel-heading"><div><span className="eyebrow">REAL CAMPUS MAP · LEAFLET</span><h2>Day {day} map</h2></div><span>● DEMO BOUNDARY</span></div><div className="leaflet-map-wrap"><div ref={containerRef} className="leaflet-map" aria-label="Interactive map of approved Yale campus quest locations" />{mapState !== "ready" && <div className={`map-load-state ${mapState}`}>{mapState === "error" ? "MAP TILES UNAVAILABLE · CHECK INTERNET CONNECTION" : "LOADING REAL CAMPUS MAP…"}</div>}<div className="map-key"><span><i className="standard" /> APPROVED LOCATION</span><span><i className="selected" /> TODAY&apos;S QUEST</span></div></div><div className="map-note"><b>NO LIVE STUDENT DOTS</b><p>Real campus places are shown, but {profile.pseudonym}&apos;s location is requested only during one-time verification. The purple polygon is a demo—not an official YYGS boundary.</p></div><div className="match-teaser"><span>♟</span><div><b>INTEREST BRIDGE READY</b><p>1 shared interest · 2 different streams · public meeting point</p></div></div></aside>;
 }
 
 function ProofModal({ quest, locationState, onLocation, code, setCode, reflection, setReflection, answer, setAnswer, onPhoto, photoReady, canSubmit, reviewing, onSubmit, onClose }: { quest: Quest; locationState: "idle" | "checking" | "verified" | "denied"; onLocation: () => void; code: string; setCode: (value: string) => void; reflection: string; setReflection: (value: string) => void; answer: string; setAnswer: (value: string) => void; onPhoto: (event: ChangeEvent<HTMLInputElement>) => void; photoReady: boolean; canSubmit: boolean; reviewing: boolean; onSubmit: () => void; onClose: () => void }) {
